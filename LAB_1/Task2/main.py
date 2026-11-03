@@ -66,3 +66,5 @@ def delete_note(note_id: int):
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8080)
+
+# netsec{1m_4_t34p0t_418_bc6c5e7d}
