@@ -2,10 +2,10 @@ from scapy.all import rdpcap, IP, TCP, Raw
 import re
 import numpy as np
 
-# Siccome sappiamo che è presente un NAT, ad ogni porta verrà associato un determinato host per
-# un intervallo di tempo. Sfruttando questo possiamo ottenere informazioni sulla macchina che
-# vogliamo rintracciare, che ci serviranno per distinguere il suo traffico di rete da quello
-# degli altri host
+# Since we know a NAT is present, each port will be associated with a specific host for
+# a time interval. By exploiting this, we can gather information about the machine we
+# want to track, which will help us distinguish its network traffic from that
+# of other hosts.
 
 flows = {}
 for pkt in rdpcap("capture-5.pcap"):
@@ -27,7 +27,7 @@ for pkt in rdpcap("capture-5.pcap"):
         if is_admin:
             f["admin"] = True
 
-# Flusso admin
+# Admin flow
 admin = next(f for f in flows.values() if f["admin"] and f["samples"])
 
 t_a = np.array([s[0] for s in admin["samples"]])
@@ -35,12 +35,12 @@ ts_a = np.array([s[1] for s in admin["samples"]], dtype=float)
 
 if len(t_a) >= 2:
     t0 = t_a.min()
-    fhost, _ = np.polyfit(t_a - t0, ts_a, 1) # Stima esplicita di fhost dal flusso admin: TSval = fhost * t - C
+    fhost, _ = np.polyfit(t_a - t0, ts_a, 1) # Explicit estimate of fhost from admin flow: TSval = fhost * t - C
 else:
     print("WARNING: could not estimate fhost because not enough admin traffic samples have been found.")
-    fhost = 1000.0 # Se c'è solo un campione imposto forzatamente 1000 Hz per far proseguire lo script
+    fhost = 1000.0 # If only one sample is present, I set 1000Hz as a fallback
 
-# Arrotondo alle frequenze standard dei sistemi operativi
+# Rounding clock frequencies to match the standar os ones
 STANDARD_HZ = [1, 2, 10, 100, 250, 1000]
 fhost_std = min(STANDARD_HZ, key=lambda h: abs(h - fhost))
 print(f"estimated fhost = {fhost:.3f} Hz -> nearest standard frequency: {fhost_std} Hz")
@@ -52,8 +52,8 @@ def calc_C(t, ts, hz):
 C_admin = np.median([calc_C(t, ts, fhost_std) for t, ts in admin["samples"]])
 print(f"C admin = {C_admin:.1f}")
 
-# Un flusso appartiene all'admin se il suo C coincide con quello dell'admin
-TOL = 100  # aggiungo una tolleranza di 100 tick, che con 1000 Hz sono 100 ms
+# A flow belongs to the admin if its C matches the admin's
+TOL = 100  # add a tolerance of 100 ticks, which at 1000 Hz is 100 ms
 pieces = {}
 for f in flows.values():
     if f["samples"] and f["trace"]:
@@ -62,6 +62,8 @@ for f in flows.values():
             n, hex_val = f["trace"].split("-")
             pieces[int(n)] = hex_val
 
-# Ricostruisco la flag
+# Flag reconstructions
 flag = "".join(pieces[i] for i in range(1, 9))
 print(f"netsec{{{flag}}}")
+
+# netsec{f27fda8972074c99a50e0a12fbe9c86c7ec211ef18c3daf2}
