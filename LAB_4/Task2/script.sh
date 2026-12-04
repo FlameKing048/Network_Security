@@ -11,4 +11,4 @@ coproc SOLVER {
 
 python3 ./listener.py <&"${SOLVER[0]}" >&"${SOLVER[1]}"
 
-# netsec{cr32_1s_n0t_4_m4c_6b147f7d}
+# netsec{cr32_1s_n0t_4_m4c_fad29c72}
